@@ -1,0 +1,9 @@
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+.DS_Store
+lens_app/db.sqlite3*
+lens_app/private_media/
