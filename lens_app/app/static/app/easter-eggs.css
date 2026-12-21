@@ -1,0 +1,70 @@
+/* Hidden extras (easter-eggs.js explains how each one is found). */
+
+/* --- Darkroom mode ------------------------------------------------------------------------------- */
+/* A film darkroom is lit only by a dim red safelight, because photo paper ignores red light.
+   This mode swaps the colour tokens from style.css for safelight reds; every component follows,
+   because they all use the tokens. Text contrast stays above WCAG AA (white on #B3261E is 6.5:1). */
+:root[data-darkroom] {
+  color-scheme: dark;
+  --violet: #B3261E;
+  --violet-hover: #8C1D18;
+  --accent: #FF8A80;
+  --accent-hover: #FFB4AB;
+  --tint: #2A0B0B;
+  --tint-strong: rgb(179 38 30 / .35);
+  --dash: rgb(255 138 128 / .45);
+  --bg: #0B0303;
+  --card: #170606;
+  --heading: #FFDAD5;
+  --ink: #F5C6C0;
+  --muted: #C98A82;
+  --border: #3A1210;
+  --input-bg: #100404;
+  --input-border: #6A2520;
+  --viewer: #050101;
+}
+:root[data-darkroom] .monitoring { --series: #FF8A80; --grid: #3A1210; --axis: #6A2520; }
+/* The white logo and the matching toggle icon, whatever the light/dark setting says. */
+:root[data-darkroom] .masthead .for-light { display: none; }
+:root[data-darkroom] .masthead .for-dark { display: block; }
+/* Prints under a safelight: every photo turns red-and-black. */
+:root[data-darkroom] main img { filter: grayscale(1) sepia(1) hue-rotate(-50deg) saturate(3) brightness(.8); }
+@media (prefers-reduced-motion: no-preference) {
+  /* Switching it on feels like the room lights going out. */
+  :root.darkroom-switching body { animation: lights-out .9s ease-out; }
+  @keyframes lights-out { from { filter: brightness(0); } 30% { filter: brightness(.15); } }
+}
+
+/* --- Little message bubble ------------------------------------------------------------------------ */
+.egg-toast {
+  position: fixed; left: 50%; bottom: 1.5rem; z-index: 90; translate: -50% 0;
+  max-width: calc(100% - 2rem); padding: .65rem 1rem;
+  color: var(--ink); font-size: .92rem; text-align: center;
+  background: var(--card); border: 1px solid var(--border); border-radius: 99px; box-shadow: var(--shadow);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .egg-toast { animation: toast-in .35s cubic-bezier(.2, .8, .2, 1); }
+  @keyframes toast-in { from { opacity: 0; translate: -50% 12px; } }
+}
+
+/* --- Composition grids over the photo (press G on a photo page) ---------------------------------- */
+.composition-grid { position: absolute; z-index: 3; pointer-events: none; }
+.composition-grid svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.composition-grid line { vector-effect: non-scaling-stroke; }
+.composition-grid .shade { stroke: rgb(0 0 0 / .45); stroke-width: 3; }
+.composition-grid .rule { stroke: rgb(255 255 255 / .9); stroke-width: 1; }
+.composition-grid-label {
+  position: absolute; left: .6rem; bottom: .6rem; padding: .2rem .55rem;
+  color: #fff; font-size: .75rem; font-weight: 600; background: rgb(11 11 20 / .62); border-radius: 99px;
+}
+
+/* --- 404: "Out of focus" ---------------------------------------------------------------------------- */
+.not-found { display: grid; justify-items: center; gap: .5rem; padding-block: clamp(2rem, 8vw, 5rem); text-align: center; }
+.focus-pull {
+  margin: 0; color: var(--accent); font-size: clamp(6rem, 22vw, 12rem); font-weight: 800; line-height: 1; letter-spacing: -.05em;
+  filter: blur(var(--blur, 10px)); transition: filter .15s; user-select: none;
+}
+.not-found:hover .focus-pull:not([data-tracking]), .focus-pull:focus-visible { --blur: 0px; }
+.not-found h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); }
+.not-found p { max-width: 34rem; margin: .4rem 0 0; color: var(--muted); }
+.not-found .primary { margin-top: 1.2rem; }
