@@ -1,0 +1,12 @@
+{% extends "app/base.html" %}
+{# Django shows this page for any missing page when DEBUG is off (it must be called 404.html). #}
+{% block title %}Out of focus{% endblock %}
+{% block content %}
+<section class="not-found">
+  {# Decorative: easter-eggs.js sharpens it as the pointer gets closer, like pulling focus. #}
+  <p class="focus-pull" data-focus-pull aria-hidden="true">404</p>
+  <h1>This page is out of focus.</h1>
+  <p>We couldn’t find what you were looking for. The link may be old, or the photo may have been deleted.</p>
+  <a class="primary" href="{% url 'uploads' %}">Back to my uploads</a>
+</section>
+{% endblock %}
