@@ -1,0 +1,67 @@
+{# The AI feedback panel. Rendered on the photo page and returned by the critique views for feedback.js. #}
+{% url 'critique_photo' photo.pk as critique_url %}
+<section class="panel feedback state-{{ critique.status|default:'none' }}" aria-labelledby="feedback-heading" aria-live="polite"
+         data-feedback data-status-url="{% url 'critique_status' photo.pk %}"{% if critique.status == 'running' %} data-poll{% endif %}>
+  <div class="panel-heading">
+    <h2 id="feedback-heading">Feedback</h2>
+    {% if critique.status == 'done' %}<span class="ai-badge" title="Written by an AI model">AI</span>{% endif %}
+  </div>
+
+  {% if reason == 'not_configured' and not critique %}
+    <p class="muted">Feedback isn’t set up on this server yet. Your photo is saved, and feedback will be available once the site’s AI connection is configured.</p>
+
+  {% elif not critique %}
+    {% if is_owner %}
+      <form method="post" action="{{ critique_url }}" data-critique-form data-autostart>
+        {% csrf_token %}
+        <p class="muted">Get notes on lighting, composition, and what to try in your next shot.</p>
+        <button class="primary">Get feedback</button>
+      </form>
+    {% else %}
+      <p class="muted">The photographer hasn’t requested feedback for this photo yet.</p>
+    {% endif %}
+
+  {% elif critique.status == 'running' %}
+    <div class="analysing">
+      <span class="spinner" aria-hidden="true"></span>
+      <div>
+        <p><strong>Analysing your photo<span data-elapsed></span></strong></p>
+        <p class="muted small">This usually takes 10 to 30 seconds. You can leave this page; the feedback will be here when you come back.</p>
+      </div>
+    </div>
+
+  {% elif critique.status == 'done' %}
+    {% if critique.is_outdated %}
+      <div class="outdated">
+        <p>You changed your intention after this feedback was written.</p>
+        {% if is_owner %}
+          <form method="post" action="{{ critique_url }}" data-critique-form>
+            {% csrf_token %}<input type="hidden" name="again" value="1">
+            <button class="secondary">Get fresh feedback</button>
+          </form>
+        {% endif %}
+      </div>
+    {% endif %}
+    <dl class="critique">
+      <div><dt><span class="critique-icon" aria-hidden="true">☀</span>Lighting</dt><dd>{{ critique.lighting }}</dd></div>
+      <div><dt><span class="critique-icon" aria-hidden="true">▦</span>Composition</dt><dd>{{ critique.composition }}</dd></div>
+      <div><dt><span class="critique-icon" aria-hidden="true">◎</span>Overall</dt><dd>{{ critique.overall }}</dd></div>
+      <div class="next-shot"><dt><span class="critique-icon" aria-hidden="true">→</span>Try this next</dt><dd><strong>{{ critique.next_shot }}</strong> {{ critique.next_shot_reason }}</dd></div>
+    </dl>
+    <p class="critique-meta">AI feedback{% if critique.intention_used %}, based on your intention{% endif %} · <time datetime="{{ critique.finished_at|date:'c' }}">{{ critique.finished_at|date:"j M Y" }}</time></p>
+    {% include "app/_rating.html" %}
+
+  {% elif critique.status == 'failed' %}
+    <p class="feedback-error" role="alert">{{ critique.error_message }}</p>
+    {% if is_owner and can_retry %}
+      <form method="post" action="{{ critique_url }}" data-critique-form>
+        {% csrf_token %}<input type="hidden" name="again" value="1">
+        <button class="secondary">Try again</button>
+      </form>
+    {% endif %}
+  {% endif %}
+
+  {% if reason == 'rate_limited' %}
+    <p class="feedback-error" role="alert">You’ve reached the limit of {{ hourly_limit }} analyses per hour. Please try again later.</p>
+  {% endif %}
+</section>

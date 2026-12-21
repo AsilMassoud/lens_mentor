@@ -1,0 +1,68 @@
+{% extends "app/base.html" %}
+{% block content %}
+  <div class="page-heading">
+    <div>
+      <h1>My uploads</h1>
+      {% if counts.all %}
+        <p class="gallery-summary">{{ counts.all }} photo{{ counts.all|pluralize }} · {{ counts.feedback }} with feedback</p>
+      {% endif %}
+    </div>
+    {% if counts.all %}<a class="primary" href="{% url 'upload' %}">Upload a photograph</a>{% endif %}
+  </div>
+
+  {% if survey_invite %}
+    {# Milestone 4: shown once the photographer has feedback on a few photos (views.should_invite_to_survey). #}
+    <aside class="survey-invite" aria-labelledby="survey-invite-heading">
+      <p><strong id="survey-invite-heading">How is Lens Mentor working for you?</strong>
+         <span class="muted">Help evaluate the app with a two-minute survey.</span></p>
+      <div class="survey-invite-actions">
+        <a class="secondary" href="{% url 'survey' %}">Take the survey</a>
+        <form method="post" action="{% url 'survey_later' %}">{% csrf_token %}<button class="text-button">Not now</button></form>
+      </div>
+    </aside>
+  {% endif %}
+
+  {% if counts.all %}
+    <nav class="filter-tabs" aria-label="Filter photos">
+      {% for key, label, count in filters %}
+        <a href="?show={{ key }}"{% if key == show %} aria-current="page"{% endif %}>{{ label }} <span class="tab-count">{{ count }}</span></a>
+      {% endfor %}
+    </nav>
+
+    {% if photos %}
+      <div class="gallery">
+        {% for photo in photos %}
+          <a class="card" href="{% url 'photo_detail' photo.pk %}" style="--i: {{ forloop.counter0 }}">
+            <span class="card-media">
+              {# The same view-transition-name as the photo page viewer: the thumbnail grows into the big photo. #}
+              <img src="{% url 'photo_thumbnail' photo.pk %}" loading="lazy" alt="" style="view-transition-name: photo-{{ photo.pk }}">
+              {% if photo.feedback_status == "done" %}<span class="status-badge is-done">Feedback ready</span>
+              {% elif photo.feedback_status == "running" %}<span class="status-badge is-running">Analysing…</span>
+              {% elif photo.feedback_status == "failed" %}<span class="status-badge is-failed">Feedback failed</span>
+              {% else %}<span class="status-badge">No feedback yet</span>{% endif %}
+            </span>
+            <strong>{{ photo.original_name }}</strong>
+            <time datetime="{{ photo.uploaded_at|date:'c' }}">{{ photo.uploaded_at|date:"j M Y" }}</time>
+            {% if photo.next_tip %}<span class="card-tip"><span class="card-tip-label">Try next</span> {{ photo.next_tip }}</span>{% endif %}
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty-filter">No photos match this filter. <a href="?show=all">Show all photos</a></p>
+    {% endif %}
+
+    {% if page.has_other_pages %}
+      <nav class="pagination" aria-label="Pages">
+        {% if page.has_previous %}<a href="?show={{ show }}&amp;page={{ page.previous_page_number }}" rel="prev">← Previous</a>{% endif %}
+        <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}<a href="?show={{ show }}&amp;page={{ page.next_page_number }}" rel="next">Next →</a>{% endif %}
+      </nav>
+    {% endif %}
+  {% else %}
+    <section class="empty">
+      <h2>Your collection is empty.</h2>
+      <p>Upload a photograph, say what you were trying to capture, and get feedback on lighting, composition, and your next shot.</p>
+      <a class="primary" href="{% url 'upload' %}">Upload a photograph</a>
+    </section>
+  {% endif %}
+{% endblock %}

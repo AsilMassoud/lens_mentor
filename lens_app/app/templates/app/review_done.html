@@ -1,0 +1,31 @@
+{% extends "app/base.html" %}
+{% block title %}Quality review{% endblock %}
+{% block content %}
+<section class="survey">
+  <a class="back" href="{% url 'monitoring' %}">← Monitoring</a>
+  <h1>You’re all caught up.</h1>
+  <p class="intro">There are no finished critiques left for you to review{% if skipped %}, apart from {{ skipped }} you skipped{% endif %}. New critiques join the queue as photographers ask for feedback.</p>
+  {% if skipped %}
+    <form method="post" action="{% url 'reset_skipped_reviews' %}">{% csrf_token %}<button class="secondary">Review the skipped critiques</button></form>
+  {% endif %}
+
+  {% if reviews %}
+    <h2 class="survey-section">Your reviews</h2>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead><tr><th scope="col">Photo</th><th scope="col">Average</th><th scope="col">Reviewed</th><th scope="col"><span class="visually-hidden">Change</span></th></tr></thead>
+        <tbody>
+          {% for review in reviews %}
+            <tr>
+              <td>{{ review.critique.photo.original_name }}</td>
+              <td>{{ review.average }} / 5</td>
+              <td>{{ review.updated_at|date:"j M Y" }}</td>
+              <td><a href="{% url 'review_critique' review.critique_id %}">Change</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

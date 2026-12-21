@@ -1,0 +1,37 @@
+{% extends "app/base.html" %}
+{% load assets %}
+{% block title %}Usability survey{% endblock %}
+{% block content %}
+<section class="survey">
+  <a class="back" href="{% url 'uploads' %}">← My uploads</a>
+  <h1>How is Lens Mentor working for you?</h1>
+  <p class="intro">Eleven quick questions, about two minutes. There are no right answers: tell us what you really think. Only the Lens Mentor team sees your answers.</p>
+
+  <form class="survey-form" method="post" data-survey>
+    {% csrf_token %}
+    {% if form.errors %}<p class="errorlist" role="alert">Please answer the questions marked below.</p>{% endif %}
+
+    {# The ten statements of the System Usability Scale (SUS), in their standard order. #}
+    <h2 class="survey-section">Using Lens Mentor</h2>
+    <ol class="statements">
+      {% for field in form.statement_fields %}
+        <li>{% include "app/_likert.html" with field=field low="Strongly disagree" high="Strongly agree" %}</li>
+      {% endfor %}
+    </ol>
+
+    <h2 class="survey-section">Overall</h2>
+    {% include "app/_likert.html" with field=form.satisfaction low="Very dissatisfied" high="Very satisfied" %}
+
+    <div class="survey-comment">
+      <label for="{{ form.comment.id_for_label }}">{{ form.comment.label }} <span class="muted">Optional</span></label>
+      {{ form.comment }}
+    </div>
+
+    <div class="survey-submit">
+      <button class="primary">Send answers</button>
+      <span class="survey-progress" aria-live="polite" data-survey-progress></span>
+    </div>
+  </form>
+</section>
+<script src="{% asset 'app/survey.js' %}" defer></script>
+{% endblock %}

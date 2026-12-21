@@ -1,0 +1,52 @@
+{# The photographer's rating of this critique (Milestone 4). Shown under finished feedback. #}
+{# rating.js saves stars and chips as soon as they are chosen. Without JavaScript, "Save rating" posts the form. #}
+{% if is_owner %}
+  <form class="rating{% if rating %} is-rated{% endif %}" method="post" action="{% url 'rate_feedback' photo.pk %}" data-rating>
+    {% csrf_token %}
+    <input type="hidden" name="critique" value="{{ critique.pk }}">
+
+    {# role="radiogroup" names the group for screen readers, like a fieldset, while staying on one line. #}
+    <div class="rating-row" role="radiogroup" aria-labelledby="rate-{{ critique.pk }}">
+      <span class="rating-label" id="rate-{{ critique.pk }}">Was this helpful?</span>
+      <span class="stars">
+        {% for value, label in helpful_choices %}
+          <input type="radio" name="helpful" value="{{ value }}" id="helpful-{{ critique.pk }}-{{ value }}" data-label="{{ label }}" required{% if rating.helpful == value %} checked{% endif %}>
+          <label for="helpful-{{ critique.pk }}-{{ value }}" title="{{ label }}">
+            {# width and height keep the star small even before the stylesheet arrives. #}
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3-4.6-4.4 6.3-.9z"/></svg>
+            <span class="visually-hidden">{{ value }} of 5, {{ label }}</span>
+          </label>
+        {% endfor %}
+      </span>
+      <span class="rating-caption" aria-live="polite" data-rating-caption>{% if rating %}{{ rating.get_helpful_display }}{% endif %}</span>
+      <button class="text-link rating-nojs">Save rating</button>
+    </div>
+
+    {# Optional details, shown once the stars are saved. #}
+    <div class="rating-more"{% if not rating %} hidden{% endif %} data-rating-more>
+      <div class="rating-row" role="radiogroup" aria-labelledby="part-{{ critique.pk }}">
+        <span class="rating-label" id="part-{{ critique.pk }}">Most useful</span>
+        <span class="chips">
+          {% for value, label in part_choices %}
+            <input type="radio" name="most_useful" value="{{ value }}" id="part-{{ critique.pk }}-{{ value }}"{% if rating.most_useful == value %} checked{% endif %}>
+            <label for="part-{{ critique.pk }}-{{ value }}">{{ label }}</label>
+          {% endfor %}
+        </span>
+      </div>
+      <details class="rating-comment"{% if rating.comment %} open{% endif %}>
+        <summary>{% if rating.comment %}Your comment{% else %}Add a comment{% endif %}</summary>
+        <label class="visually-hidden" for="comment-{{ critique.pk }}">What would have made the feedback more useful?</label>
+        <textarea name="comment" id="comment-{{ critique.pk }}" rows="2" maxlength="500" placeholder="What would have made it more useful?">{{ rating.comment }}</textarea>
+        <div class="rating-actions">
+          <button class="secondary" data-rating-save>Save comment</button>
+          <span class="rating-status" role="status" data-rating-status></span>
+        </div>
+      </details>
+    </div>
+  </form>
+{% elif rating %}
+  <p class="rating-readonly">
+    The photographer rated this feedback <strong>{{ rating.helpful }} of 5</strong> ({{ rating.get_helpful_display|lower }}){% if rating.most_useful %}. Most useful: {{ rating.get_most_useful_display }}{% endif %}.
+    {% if rating.comment %}<br><span class="muted">“{{ rating.comment }}”</span>{% endif %}
+  </p>
+{% endif %}

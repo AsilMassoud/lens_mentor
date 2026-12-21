@@ -1,0 +1,14 @@
+{% extends "app/base.html" %}
+{% load static %}
+{% block content %}
+<div class="account-layout">
+  <section class="account-form">
+    {% block account_form %}{% endblock %}
+  </section>
+  <aside class="brand-panel" aria-label="About Lens Mentor">
+    <img src="{% static 'app/brand/icon-white.png' %}" alt="" width="384" height="384">
+    <h2>Learn from the photos you’ve already taken.</h2>
+    <p>Upload a shot, say what you were going for, and get practical notes on lighting, composition, and what to try next.</p>
+  </aside>
+</div>
+{% endblock %}

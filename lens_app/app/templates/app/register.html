@@ -1,0 +1,12 @@
+{% extends "app/account.html" %}
+{% block title %}Create an account{% endblock %}
+{% block account_form %}
+  <h1>Create an account</h1>
+  <p class="intro">Keep your photographs and the intention behind each shot together.</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_div }}
+    <button class="primary">Create account</button>
+  </form>
+  <p class="switch">Already have an account? <a href="{% url 'login' %}">Log in</a></p>
+{% endblock %}

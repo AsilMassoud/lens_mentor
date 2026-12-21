@@ -1,0 +1,10 @@
+{% extends "app/base.html" %}
+{% block title %}Usability survey{% endblock %}
+{% block content %}
+<section class="survey">
+  <a class="back" href="{% url 'uploads' %}">← My uploads</a>
+  <h1>Thank you for taking the survey.</h1>
+  <p class="intro">You sent your answers on {{ survey.created_at|date:"j F Y" }}. Each photographer answers once, so the results count everyone equally.</p>
+  <a class="primary" href="{% url 'uploads' %}">Back to my uploads</a>
+</section>
+{% endblock %}

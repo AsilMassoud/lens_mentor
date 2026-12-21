@@ -1,0 +1,91 @@
+{% extends "app/base.html" %}
+{% load static assets %}
+{% block title %}{{ photo.original_name }}{% endblock %}
+{% block content %}
+  <div class="photo-toolbar">
+    <a class="back" href="{% url 'uploads' %}">← My uploads</a>
+    {% if total > 1 %}
+      <nav class="stepper" aria-label="Browse photographs">
+        {% if newer %}
+          <a href="{% url 'photo_detail' newer.pk %}" rel="prev" data-step="prev" aria-label="Newer photo: {{ newer.original_name }}">←<span> Newer</span></a>
+        {% else %}
+          <span class="is-disabled" aria-hidden="true">←<span> Newer</span></span>
+        {% endif %}
+        <span class="stepper-count">{{ position }} of {{ total }}</span>
+        {% if older %}
+          <a href="{% url 'photo_detail' older.pk %}" rel="next" data-step="next" aria-label="Older photo: {{ older.original_name }}"><span>Older </span>→</a>
+        {% else %}
+          <span class="is-disabled" aria-hidden="true"><span>Older </span>→</span>
+        {% endif %}
+      </nav>
+    {% endif %}
+  </div>
+  {% if photo.owner_id != user.pk %}
+    <p class="notice" role="status">Staff view: this photograph belongs to <strong>{{ photo.owner.get_username }}</strong>.</p>
+  {% endif %}
+  <article>
+    <header class="photo-heading">
+      <h1>{{ photo.original_name }}</h1>
+      <p class="metadata">Uploaded <time datetime="{{ photo.uploaded_at|date:'c' }}">{{ photo.uploaded_at|date:"j F Y" }}</time></p>
+    </header>
+
+    <div class="photo-layout">
+      {% if photo.is_web_viewable %}{% url 'photo_image' photo.pk as full_size_url %}{% else %}{% url 'photo_display' photo.pk as full_size_url %}{% endif %}
+      <a class="viewer" href="{{ full_size_url }}" title="Open full size" style="view-transition-name: photo-{{ photo.pk }}">
+        {# The small thumbnail, blurred, shows at once while the big photo downloads (effects.css). #}
+        <img class="viewer-placeholder" src="{% url 'photo_thumbnail' photo.pk %}" alt="" aria-hidden="true">
+        {# The display copy is a JPEG of up to 3840 px, so RAW and HEIC photos show in every browser. #}
+        {# width and height let the browser reserve space before the photo arrives, so the page does not jump. #}
+        {# onload/onerror mark the photo ready, which starts its "develop" animation. #}
+        <img class="viewer-photo" src="{% url 'photo_display' photo.pk %}" alt="Photograph {{ photo.original_name }}"{% if photo.width %} width="{{ photo.width }}" height="{{ photo.height }}"{% endif %}
+             onload="this.classList.add('is-loaded')" onerror="this.classList.add('is-loaded')">
+      </a>
+
+      <div class="photo-side">
+        <section class="panel intention" aria-labelledby="intention-heading">
+          <div class="panel-heading">
+            <h2 id="intention-heading">Your intention</h2>
+            {% if photo.owner_id == user.pk %}
+              <a class="text-link" href="{% url 'edit_intention' photo.pk %}" aria-label="Edit your intention">Edit</a>
+            {% endif %}
+          </div>
+          {% if photo.intention %}
+            <p>{{ photo.intention|linebreaksbr }}</p>
+          {% else %}
+            <p class="muted">You didn’t note what you were trying to capture for this shot.</p>
+          {% endif %}
+        </section>
+
+        {% include "app/_feedback.html" %}
+
+        <section class="panel" aria-labelledby="details-heading">
+          <h2 id="details-heading">Photo details</h2>
+          <dl class="details">
+            {% if photo.width %}
+              <div><dt>Dimensions</dt><dd>{{ photo.width }} × {{ photo.height }} px <span class="muted">· {{ photo.megapixels }} MP</span></dd></div>
+            {% endif %}
+            {% if photo.file_format or file_size %}
+              <div><dt>File</dt><dd>{{ photo.file_format }}{% if photo.file_format and file_size %} · {% endif %}{% if file_size %}{{ file_size|filesizeformat }}{% endif %}</dd></div>
+            {% endif %}
+            {% for label, value in camera_rows %}
+              <div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
+            {% endfor %}
+          </dl>
+          {% if not camera_rows %}
+            <p class="muted small">No camera settings were saved in this file. Editing and messaging apps often remove them.</p>
+          {% endif %}
+          <div class="panel-actions">
+            <a class="secondary" href="{{ full_size_url }}">Open full size</a>
+            <a class="secondary" href="{% url 'photo_image' photo.pk %}?download">Download original</a>
+            {% if photo.owner_id == user.pk %}
+              <a class="secondary danger" href="{% url 'delete_photo' photo.pk %}">Delete photo</a>
+            {% endif %}
+          </div>
+        </section>
+      </div>
+    </div>
+  </article>
+<script src="{% asset 'app/photo.js' %}" defer></script>
+<script src="{% asset 'app/feedback.js' %}" defer></script>
+<script src="{% asset 'app/rating.js' %}" defer></script>
+{% endblock %}

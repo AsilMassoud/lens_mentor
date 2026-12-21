@@ -1,0 +1,13 @@
+{% extends "app/account.html" %}
+{% block title %}Log in{% endblock %}
+{% block account_form %}
+  <h1>Log in</h1>
+  <p class="intro">Open your private photo collection.</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_div }}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="primary">Log in</button>
+  </form>
+  <p class="switch">New to Lens Mentor? <a href="{% url 'register' %}">Create an account</a></p>
+{% endblock %}

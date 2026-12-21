@@ -1,0 +1,58 @@
+{% extends "app/base.html" %}
+{% load static assets %}
+{% block title %}Upload a photograph{% endblock %}
+{% block content %}
+<section class="single">
+  <a class="back" href="{% url 'uploads' %}">← My uploads</a>
+  <h1>Upload a photograph</h1>
+  <form class="upload-form" method="post" enctype="multipart/form-data" data-upload-form>
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+
+    <div class="field">
+      <label for="{{ form.image.id_for_label }}">{{ form.image.label }}</label>
+      {{ form.image.errors }}
+      {# Without JavaScript this is a normal file input. upload.js adds drag-and-drop and a preview. #}
+      <div class="dropzone" data-dropzone>
+        {{ form.image }}
+        <div class="dropzone-prompt" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.4-2h5l1.4 2h1.6A2.5 2.5 0 0 1 20 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.5" r="3.5"/></svg>
+          <strong class="prompt-pointer">Drag a photo here or <span class="fake-link">browse</span></strong>
+          <strong class="prompt-touch">Tap to choose a photo</strong>
+        </div>
+        <figure class="dropzone-preview" hidden data-preview>
+          <img alt="Preview of the selected photograph" data-preview-image>
+          <p class="preview-note" hidden data-preview-note>
+            <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.4-2h5l1.4 2h1.6A2.5 2.5 0 0 1 20 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.5" r="3.5"/></svg>
+            <span>Ready to upload. Lens Mentor develops RAW and HEIC files after upload.</span>
+          </p>
+          <figcaption><span data-preview-name></span> <span class="preview-size" data-preview-size></span><span class="preview-change">Choose a different photo</span></figcaption>
+        </figure>
+      </div>
+      <p class="client-error" role="alert" hidden data-image-error></p>
+      <p class="helptext" id="{{ form.image.auto_id }}_helptext">{{ form.image.help_text }}</p>
+    </div>
+
+    <div class="field">
+      <label for="{{ form.intention.id_for_label }}">{{ form.intention.label }}</label>
+      {{ form.intention.errors }}
+      {{ form.intention }}
+      <div class="field-foot">
+        <p class="helptext" id="{{ form.intention.auto_id }}_helptext">{{ form.intention.help_text }}</p>
+        <span class="counter" hidden data-counter-for="{{ form.intention.auto_id }}"></span>
+      </div>
+    </div>
+
+    <button class="primary" data-submit>Save photograph</button>
+    <div class="upload-progress" hidden data-progress>
+      <div class="progress-track" aria-hidden="true"><span class="progress-bar" data-progress-bar></span></div>
+      <div class="progress-row">
+        <p class="progress-text" role="status" aria-live="polite" data-progress-text></p>
+        <button type="button" class="text-button progress-cancel" data-progress-cancel>Cancel</button>
+      </div>
+    </div>
+  </form>
+</section>
+<script src="{% asset 'app/upload.js' %}" defer></script>
+<script src="{% asset 'app/counter.js' %}" defer></script>
+{% endblock %}

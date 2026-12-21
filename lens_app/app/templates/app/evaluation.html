@@ -1,0 +1,78 @@
+{% extends "app/base.html" %}
+{% block title %}Evaluation report{% endblock %}
+{% block content %}
+<div class="evaluation">
+  <a class="back no-print" href="{% url 'monitoring' %}">← Monitoring</a>
+  <div class="page-heading">
+    <div>
+      <h1>Evaluation report</h1>
+      <p class="gallery-summary">How well Lens Mentor meets its goals · {{ e.period_label }}</p>
+    </div>
+    <button class="secondary no-print" type="button" onclick="window.print()">Print or save as PDF</button>
+  </div>
+
+  <nav class="filter-tabs no-print" aria-label="Time period">
+    {% for key, label in e.periods %}
+      <a href="?period={{ key }}"{% if key == e.period %} aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+
+  <section class="eval-overview" aria-label="Overview">
+    <p class="eval-score"><strong>{{ e.met }} of {{ e.judged }}</strong> targets met{% if e.not_judged %}<span class="muted"> · {{ e.not_judged }} not judged yet</span>{% endif %}</p>
+    {% with c=e.collected %}
+      <p class="muted">Based on {{ c.critiques }} critique{{ c.critiques|pluralize }} for {{ c.photographers }} photographer{{ c.photographers|pluralize }}, {{ c.ratings }} photographer rating{{ c.ratings|pluralize }}, {{ c.reviews }} expert review{{ c.reviews|pluralize }} and {{ c.surveys }} survey response{{ c.surveys|pluralize }}.</p>
+    {% endwith %}
+  </section>
+
+  {% for section in e.sections %}
+    <section class="eval-section" aria-labelledby="eval-{{ forloop.counter }}">
+      <h2 id="eval-{{ forloop.counter }}">{{ section.title }}</h2>
+      <p class="eval-question">{{ section.question }}</p>
+      <ul class="eval-metrics">
+        {% for m in section.metrics %}
+          <li class="eval-metric">
+            <div class="eval-name"><strong>{{ m.name }}</strong><span>n = {{ m.n }} {{ m.detail }}</span></div>
+            <div class="eval-value">{{ m.shown }}</div>
+            <div class="eval-target"><span>Target</span> {{ m.target }}</div>
+            <div class="eval-status">
+              {% if m.status == "met" %}<span class="verdict is-met">✓ Met</span>
+              {% elif m.status == "missed" %}<span class="verdict is-missed">✗ Not met</span>
+              {% elif m.status == "few" %}<span class="verdict">Too few to judge</span>
+              {% else %}<span class="verdict">No data yet</span>{% endif %}
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+      {% if forloop.first %}
+        <details class="table-view">
+          <summary>Expert score per criterion</summary>
+          <table>
+            <thead><tr><th scope="col">Criterion</th><th scope="col">Average</th><th scope="col">n</th></tr></thead>
+            <tbody>{% for row in e.criteria %}<tr><td>{{ row.name }}<br><span class="muted small">{{ row.question }}</span></td><td>{% if row.avg %}{{ row.avg }} / 5{% else %}–{% endif %}</td><td>{{ row.n }}</td></tr>{% endfor %}</tbody>
+          </table>
+        </details>
+      {% endif %}
+      <p class="eval-method"><strong>Method.</strong> {{ section.method }}</p>
+    </section>
+  {% endfor %}
+
+  <p class="muted small">A verdict needs at least {{ e.min_sample }} data points; below that, a single answer would decide the result. Targets are set in <code>app/evaluation.py</code>.</p>
+
+  <section class="eval-section no-print" aria-labelledby="exports-heading">
+    <h2 id="exports-heading">Download the data</h2>
+    <p class="eval-question">CSV files for a spreadsheet or statistics program, for the period above ({{ e.period_label|lower }}). People appear as codes (P12 for a photographer, R3 for a reviewer), never by name.</p>
+    <ul class="exports">
+      {% for key, title, description in exports %}
+        <li>
+          <div><strong>{{ title }}</strong><span class="muted small">{{ description }}</span></div>
+          <a class="secondary" href="{% url 'evaluation_export' key %}?period={{ e.period }}" download>Download CSV</a>
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+<script>
+  // Printing shows every collapsed table, so the PDF holds the whole report.
+  window.addEventListener("beforeprint", () => document.querySelectorAll(".evaluation details").forEach((d) => { d.open = true; }));
+</script>
+{% endblock %}

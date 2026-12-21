@@ -1,0 +1,287 @@
+{% extends "app/base.html" %}
+{% load static assets %}
+{% block title %}Monitoring{% endblock %}
+{% block content %}
+<div class="monitoring">
+  <div class="page-heading">
+    <div>
+      <h1>Monitoring</h1>
+      <p class="gallery-summary">System performance and AI usage · {{ m.period_label }}</p>
+    </div>
+    <div class="heading-actions">
+      <a class="secondary" href="{% url 'evaluation' %}">Evaluation report</a>
+      {% if perms.app.add_qualityreview %}<a class="secondary" href="{% url 'review_queue' %}">Review feedback quality</a>{% endif %}
+      <a class="secondary" href="{% url 'admin:index' %}">Open admin</a>
+    </div>
+  </div>
+
+  {# One filter row; every number below uses the same period. #}
+  <nav class="filter-tabs" aria-label="Time period">
+    {% for key, label in m.periods %}
+      <a href="?period={{ key }}"{% if key == m.period %} aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+
+  <section class="kpis" aria-label="Key figures">
+    <div class="kpi" style="--i: 0">
+      <p class="kpi-label">Critiques</p>
+      <p class="kpi-value">{{ m.critiques }}</p>
+      <p class="kpi-note">{{ m.done }} done · {{ m.failed }} failed{% if m.running %} · {{ m.running }} running{% endif %}</p>
+    </div>
+    <div class="kpi" style="--i: 1">
+      <p class="kpi-label">Success rate</p>
+      <p class="kpi-value">{% if m.success_rate is not None %}{{ m.success_rate }}%{% else %}–{% endif %}</p>
+      <p class="kpi-note">of finished critiques</p>
+    </div>
+    <div class="kpi" style="--i: 2">
+      <p class="kpi-label">Median response time</p>
+      <p class="kpi-value">{% if m.median_s is not None %}{{ m.median_s }} s{% else %}–{% endif %}</p>
+      <p class="kpi-note">{% if m.p95_s is not None %}95th percentile {{ m.p95_s }} s{% else %}no finished critiques{% endif %}</p>
+    </div>
+    <div class="kpi" style="--i: 3">
+      <p class="kpi-label">Estimated OpenAI cost</p>
+      <p class="kpi-value">${{ m.cost|floatformat:2 }}</p>
+      <p class="kpi-note">{% if m.cost_per_critique is not None %}${{ m.cost_per_critique|floatformat:4 }} per critique{% else %}no priced critiques{% endif %}{% if m.uncosted %} · {{ m.uncosted }} unpriced{% endif %}</p>
+    </div>
+    <div class="kpi" style="--i: 4">
+      <p class="kpi-label">Uploads</p>
+      <p class="kpi-value">{{ m.uploads }}</p>
+      <p class="kpi-note">{% if m.processing_median_s is not None %}median processing {{ m.processing_median_s }} s{% else %}no timed uploads{% endif %}</p>
+    </div>
+    <div class="kpi" style="--i: 5">
+      <p class="kpi-label">Active photographers</p>
+      <p class="kpi-value">{{ m.active_photographers }}</p>
+      <p class="kpi-note">of {{ m.active_accounts }} active account{{ m.active_accounts|pluralize }}</p>
+    </div>
+    <div class="kpi" style="--i: 6">
+      <p class="kpi-label">Helpfulness</p>
+      <p class="kpi-value">{% if m.helpful_avg is not None %}{{ m.helpful_avg }}<span class="kpi-unit"> / 5</span>{% else %}–{% endif %}</p>
+      <p class="kpi-note">{% if m.ratings %}{{ m.ratings }} rating{{ m.ratings|pluralize }} · {{ m.rated_share }}% of feedback rated{% else %}no ratings yet{% endif %}</p>
+    </div>
+    <div class="kpi" style="--i: 7">
+      <p class="kpi-label">Storage used</p>
+      <p class="kpi-value">{{ m.storage_bytes|filesizeformat }}</p>
+      <p class="kpi-note">{{ m.photos_total }} photo{{ m.photos_total|pluralize }} in total</p>
+    </div>
+  </section>
+
+  <div class="chart-grid">
+    <figure class="chart-card" style="--i: 8">
+      <figcaption>
+        <h2>Critiques per {{ m.unit }}</h2>
+        <p class="muted small">Each column counts the analyses started in that {{ m.unit }}, finished or not.</p>
+      </figcaption>
+      <div class="chart" data-chart="columns" role="group" aria-label="Column chart of critiques per {{ m.unit }}, {{ m.period_label|lower }}. The table below lists every value."></div>
+      <details class="table-view">
+        <summary>Show as table</summary>
+        <table>
+          <thead><tr><th scope="col">{{ m.unit|capfirst }}</th><th scope="col">Critiques</th><th scope="col">Failed</th></tr></thead>
+          <tbody>{% for row in m.timeline %}<tr><td>{{ row.label }}</td><td>{{ row.critiques }}</td><td>{{ row.failed }}</td></tr>{% endfor %}</tbody>
+        </table>
+      </details>
+    </figure>
+
+    <figure class="chart-card" style="--i: 9">
+      <figcaption>
+        <h2>Median response time, seconds</h2>
+        <p class="muted small">Time from request to finished feedback, per {{ m.unit }}. Gaps mean no finished critiques.</p>
+      </figcaption>
+      <div class="chart" data-chart="line" role="group" aria-label="Line chart of median critique response time per {{ m.unit }}, {{ m.period_label|lower }}. The table below lists every value."></div>
+      <details class="table-view">
+        <summary>Show as table</summary>
+        <table>
+          <thead><tr><th scope="col">{{ m.unit|capfirst }}</th><th scope="col">Median (s)</th></tr></thead>
+          <tbody>{% for row in m.timeline %}<tr><td>{{ row.label }}</td><td>{% if row.median_s is not None %}{{ row.median_s }}{% else %}–{% endif %}</td></tr>{% endfor %}</tbody>
+        </table>
+      </details>
+    </figure>
+  </div>
+
+  {# Milestone 4: what photographers think of the feedback (their ratings under each critique). #}
+  <div class="chart-grid">
+    <section class="chart-card" aria-labelledby="ratings-heading">
+      <div class="card-heading">
+        <h2 id="ratings-heading">How helpful photographers found the feedback</h2>
+        <a class="text-link" href="{% url 'admin:app_feedbackrating_changelist' %}">All ratings</a>
+      </div>
+      {% if m.ratings %}
+        <ul class="meter-list">
+          {% for row in m.helpful_counts %}
+            <li>
+              <span class="meter-name">{{ row.value }} ★ {{ row.name }}</span>
+              <span class="meter-track" aria-hidden="true"><span class="meter-fill" style="width: {% widthratio row.count row.top 100 %}%"></span></span>
+              <span class="meter-value">{{ row.count }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+        <h3 class="card-subheading">Most useful part</h3>
+        <ul class="meter-list">
+          {% for row in m.useful_parts %}
+            <li>
+              <span class="meter-name">{{ row.name }}</span>
+              <span class="meter-track" aria-hidden="true"><span class="meter-fill" style="width: {% widthratio row.count row.top 100 %}%"></span></span>
+              <span class="meter-value">{{ row.count }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted">No ratings for feedback written in this period. Photographers rate feedback under each critique.</p>
+      {% endif %}
+    </section>
+
+    <section class="chart-card" aria-labelledby="sus-heading">
+      <div class="card-heading">
+        <h2 id="sus-heading">Ease of use and satisfaction</h2>
+        <a class="text-link" href="{% url 'admin:app_usabilitysurvey_changelist' %}">All responses</a>
+      </div>
+      {% if m.surveys %}
+        <div class="sus-summary">
+          <div>
+            <p class="kpi-label">System Usability Scale</p>
+            <p class="kpi-value">{{ m.sus_avg }}<span class="kpi-unit"> / 100</span></p>
+            <p class="kpi-note">{{ m.sus_grade }} · {% if m.sus_avg >= 68 %}above{% else %}below{% endif %} the average of 68</p>
+          </div>
+          <div>
+            <p class="kpi-label">Satisfaction</p>
+            <p class="kpi-value">{{ m.satisfaction_avg }}<span class="kpi-unit"> / 5</span></p>
+            <p class="kpi-note">{{ m.surveys }} response{{ m.surveys|pluralize }}</p>
+          </div>
+        </div>
+        <details class="table-view">
+          <summary>Average answer per statement</summary>
+          <p class="muted small">1 = strongly disagree, 5 = strongly agree. Odd statements are positive (higher is better); even ones are negative (lower is better).</p>
+          <table>
+            <thead><tr><th scope="col">#</th><th scope="col">Statement</th><th scope="col">Average</th></tr></thead>
+            <tbody>{% for row in m.statement_means %}<tr><td>{{ row.number }}</td><td>{{ row.text }}</td><td>{{ row.mean }} {% if row.positive %}↑{% else %}↓{% endif %}</td></tr>{% endfor %}</tbody>
+          </table>
+        </details>
+      {% else %}
+        <p class="muted">No survey responses in this period. Photographers are invited from their uploads page once {{ survey_after }} of their photos have feedback.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="chart-grid">
+    <section class="chart-card" aria-labelledby="review-heading">
+      <div class="card-heading">
+        <h2 id="review-heading">Expert quality review</h2>
+        <a class="text-link" href="{% url 'admin:app_qualityreview_changelist' %}">All reviews</a>
+      </div>
+      {% if m.reviews %}
+        <div class="sus-summary">
+          <div>
+            <p class="kpi-label">Average rubric score</p>
+            <p class="kpi-value">{{ m.review_avg }}<span class="kpi-unit"> / 5</span></p>
+            <p class="kpi-note">{{ m.reviewed_critiques }} critique{{ m.reviewed_critiques|pluralize }} reviewed · {{ m.reviewed_share }}% of feedback</p>
+          </div>
+          {% if m.both_count %}
+            <div>
+              <p class="kpi-label">Expert vs photographer</p>
+              <p class="kpi-value">{{ m.both_expert }}<span class="kpi-unit"> vs </span>{{ m.both_photographer }}</p>
+              <p class="kpi-note">on the {{ m.both_count }} critique{{ m.both_count|pluralize }} both scored, out of 5</p>
+            </div>
+          {% endif %}
+        </div>
+        <ul class="meter-list">
+          {% for row in m.review_criteria %}
+            <li>
+              <span class="meter-name">{{ row.name }}</span>
+              <span class="meter-track" aria-hidden="true"><span class="meter-fill" style="width: {% if row.avg %}{% widthratio row.avg 5 100 %}{% else %}0{% endif %}%"></span></span>
+              <span class="meter-value">{% if row.avg %}{{ row.avg }}{% else %}–{% endif %}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted">No critiques from this period have been reviewed yet.{% if perms.app.add_qualityreview %} <a href="{% url 'review_queue' %}">Start reviewing</a>{% endif %}</p>
+      {% endif %}
+    </section>
+
+    <section class="chart-card" aria-labelledby="comments-heading">
+      <h2 id="comments-heading">Latest comments</h2>
+      {% if m.recent_comments %}
+        <ul class="comment-list">
+          {% for rating in m.recent_comments %}
+            <li>
+              <p>“{{ rating.comment }}”</p>
+              <p class="muted small">
+                {{ rating.helpful }} ★ · {{ rating.critique.photo.owner.get_username }} ·
+                <a href="{% url 'photo_detail' rating.critique.photo_id %}">{{ rating.critique.photo.original_name }}</a> ·
+                <time datetime="{{ rating.updated_at|date:'c' }}">{{ rating.updated_at|date:"j M" }}</time>
+              </p>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted">No comments in this period.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="chart-grid">
+    <section class="chart-card">
+      <h2>Why critiques failed</h2>
+      {% if m.failure_reasons %}
+        <ul class="meter-list">
+          {% with top=m.failure_reasons.0.count %}
+            {% for reason in m.failure_reasons %}
+              <li>
+                <span class="meter-name">{{ reason.name }}</span>
+                <span class="meter-track" aria-hidden="true"><span class="meter-fill" style="width: {% widthratio reason.count top 100 %}%"></span></span>
+                <span class="meter-value">{{ reason.count }}</span>
+              </li>
+            {% endfor %}
+          {% endwith %}
+        </ul>
+      {% else %}
+        <p class="muted">No failures in this period.</p>
+      {% endif %}
+    </section>
+
+    <section class="chart-card">
+      <h2>Models</h2>
+      {% if m.models %}
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead><tr><th scope="col">Model</th><th scope="col">Critiques</th><th scope="col">Avg tokens in / out</th><th scope="col">Est. cost</th></tr></thead>
+            <tbody>
+              {% for row in m.models %}
+                <tr><td>{{ row.name }}</td><td>{{ row.count }}</td><td>{{ row.avg_input }} / {{ row.avg_output }}</td><td>${{ row.cost|floatformat:4 }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="muted">No finished critiques in this period.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <section class="chart-card">
+    <h2>Recent failures</h2>
+    {% if m.recent_failures %}
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead><tr><th scope="col">When</th><th scope="col">Photo</th><th scope="col">Owner</th><th scope="col">Reason</th><th scope="col">Message shown</th></tr></thead>
+          <tbody>
+            {% for c in m.recent_failures %}
+              <tr>
+                <td>{{ c.created_at|date:"j M, H:i" }}</td>
+                <td><a href="{% url 'admin:app_critique_change' c.pk %}">{{ c.photo.original_name }}</a></td>
+                <td>{{ c.photo.owner.get_username }}</td>
+                <td><code>{{ c.error_code }}</code></td>
+                <td>{{ c.error_message }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted">No failures in this period.</p>
+    {% endif %}
+  </section>
+
+  <p class="muted small">Costs are estimates from OpenAI’s published prices (see <code>app/monitoring.py</code>); check the OpenAI usage page for billed amounts.</p>
+</div>
+{{ chart_data|json_script:"chart-data" }}
+<script src="{% asset 'app/monitoring.js' %}" defer></script>
+{% endblock %}

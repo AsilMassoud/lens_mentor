@@ -1,0 +1,20 @@
+{% extends "app/base.html" %}
+{% block title %}Delete {{ photo.original_name }}{% endblock %}
+{% block content %}
+<section class="single">
+  <a class="back" href="{% url 'photo_detail' photo.pk %}">← Back to photo</a>
+  <div class="confirm-card">
+    <img src="{% url 'photo_thumbnail' photo.pk %}" alt="" class="confirm-thumb">
+    <div>
+      <h1>Delete this photograph?</h1>
+      <p><strong>{{ photo.original_name }}</strong> and its intention will be removed permanently. This can’t be undone.</p>
+      {# Deleting only happens on POST, so opening this page or following a link never deletes anything. #}
+      <form method="post" class="confirm-actions">
+        {% csrf_token %}
+        <button class="primary danger">Delete photograph</button>
+        <a class="secondary" href="{% url 'photo_detail' photo.pk %}">Keep it</a>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

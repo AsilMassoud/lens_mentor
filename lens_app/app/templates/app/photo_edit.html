@@ -1,0 +1,30 @@
+{% extends "app/base.html" %}
+{% load static assets %}
+{% block title %}Edit intention · {{ photo.original_name }}{% endblock %}
+{% block content %}
+<section class="single">
+  <a class="back" href="{% url 'photo_detail' photo.pk %}">← Back to photo</a>
+  <h1>Edit intention</h1>
+  <form class="upload-form" method="post">
+    {% csrf_token %}
+    <div class="edit-photo">
+      <img src="{% url 'photo_thumbnail' photo.pk %}" alt="" class="confirm-thumb">
+      <p><strong>{{ photo.original_name }}</strong><br><span class="muted small">Uploaded {{ photo.uploaded_at|date:"j F Y" }}</span></p>
+    </div>
+    <div class="field">
+      <label for="{{ form.intention.id_for_label }}">{{ form.intention.label }}</label>
+      {{ form.intention.errors }}
+      {{ form.intention }}
+      <div class="field-foot">
+        <p class="helptext" id="{{ form.intention.auto_id }}_helptext">{{ form.intention.help_text }}</p>
+        <span class="counter" hidden data-counter-for="{{ form.intention.auto_id }}"></span>
+      </div>
+    </div>
+    <div class="confirm-actions">
+      <button class="primary">Save intention</button>
+      <a class="secondary" href="{% url 'photo_detail' photo.pk %}">Cancel</a>
+    </div>
+  </form>
+</section>
+<script src="{% asset 'app/counter.js' %}" defer></script>
+{% endblock %}

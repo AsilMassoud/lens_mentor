@@ -1,0 +1,61 @@
+{% extends "app/base.html" %}
+{% load assets %}
+{% block title %}Quality review{% endblock %}
+{% block content %}
+<div class="photo-toolbar">
+  <a class="back" href="{% url 'monitoring' %}">← Monitoring</a>
+  <span class="review-progress">You’ve reviewed {{ reviewed }} of {{ total }} critique{{ total|pluralize }}</span>
+</div>
+<header class="photo-heading">
+  <h1>Quality review</h1>
+  <p class="metadata">{{ photo.original_name }} · feedback written {{ critique.finished_at|date:"j M Y" }}{% if critique.model_name %} by {{ critique.model_name }}{% endif %}{% if existing %} · <strong>you reviewed this before; saving updates your review</strong>{% endif %}</p>
+</header>
+
+<div class="review-layout">
+  {# Left: what the AI saw and what it wrote. The photographer's name and rating are left out on purpose (blind review). #}
+  <div class="review-subject">
+    <a class="viewer" href="{% url 'photo_display' photo.pk %}" target="_blank" rel="noopener" title="Open the photo in a new tab">
+      <img class="viewer-photo is-loaded" src="{% url 'photo_display' photo.pk %}" alt="The photograph being reviewed"{% if photo.width %} width="{{ photo.width }}" height="{{ photo.height }}"{% endif %}>
+    </a>
+    <section class="panel intention">
+      <h2>What the photographer wanted</h2>
+      {# intention_used is what the AI was given, even if the photographer has edited it since. #}
+      {% if critique.intention_used %}<p>{{ critique.intention_used|linebreaksbr }}</p>
+      {% else %}<p class="muted">No intention given, so “Respects the intention” is not scored.</p>{% endif %}
+    </section>
+    <section class="panel">
+      <h2>The feedback</h2>
+      <dl class="critique">
+        <div><dt><span class="critique-icon" aria-hidden="true">☀</span>Lighting</dt><dd>{{ critique.lighting }}</dd></div>
+        <div><dt><span class="critique-icon" aria-hidden="true">▦</span>Composition</dt><dd>{{ critique.composition }}</dd></div>
+        <div><dt><span class="critique-icon" aria-hidden="true">◎</span>Overall</dt><dd>{{ critique.overall }}</dd></div>
+        <div class="next-shot"><dt><span class="critique-icon" aria-hidden="true">→</span>Try this next</dt><dd><strong>{{ critique.next_shot }}</strong> {{ critique.next_shot_reason }}</dd></div>
+      </dl>
+    </section>
+  </div>
+
+  {# Right: the rubric. #}
+  <form class="review-form" method="post" data-survey>
+    {% csrf_token %}
+    <h2 class="survey-section">Score the feedback</h2>
+    {% if form.errors %}<p class="errorlist" role="alert">Please score the criteria marked below.</p>{% endif %}
+    <ol class="statements">
+      {% for field in form.criteria_fields %}
+        <li>{% include "app/_likert.html" with field=field %}</li>
+      {% endfor %}
+    </ol>
+    <div class="survey-comment">
+      <label for="{{ form.notes.id_for_label }}">Notes <span class="muted">Optional: what was wrong, or especially good?</span></label>
+      {{ form.notes }}
+    </div>
+    <div class="survey-submit">
+      <button class="primary">Save and next</button>
+      <button class="secondary" form="skip-form">Skip</button>
+      <span class="survey-progress" aria-live="polite" data-survey-progress></span>
+    </div>
+  </form>
+  {# Separate form (forms cannot be nested); the Skip button above submits it through form="skip-form". #}
+  <form id="skip-form" method="post" action="{% url 'skip_review' critique.pk %}" hidden>{% csrf_token %}</form>
+</div>
+<script src="{% asset 'app/survey.js' %}" defer></script>
+{% endblock %}

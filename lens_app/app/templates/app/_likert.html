@@ -1,0 +1,17 @@
+{# One survey question: a statement and a 1-5 scale of round buttons (real radio buttons, drawn as circles). #}
+{# Needs: field (a form field with five choices), and low and high (the words at each end of the scale), #}
+{# given to the include or set on the form field (field.field.low / high). #}
+<fieldset class="likert{% if field.errors %} has-error{% endif %}" data-question>
+  <legend>{{ field.label }}</legend>
+  {% if field.help_text %}<p class="likert-help">{{ field.help_text }}</p>{% endif %}
+  {% if field.errors %}<p class="likert-error">{{ field.errors.0 }}</p>{% endif %}
+  <div class="likert-scale">
+    <span class="likert-end is-low" aria-hidden="true">{% firstof low field.field.low %}</span>
+    <span class="likert-options">
+      {% for option in field %}
+        {{ option.tag }}<label for="{{ option.id_for_label }}" title="{{ option.choice_label }}"><span aria-hidden="true">{{ option.data.value }}</span><span class="visually-hidden">{{ option.choice_label }}</span></label>
+      {% endfor %}
+    </span>
+    <span class="likert-end is-high" aria-hidden="true">{% firstof high field.field.high %}</span>
+  </div>
+</fieldset>
