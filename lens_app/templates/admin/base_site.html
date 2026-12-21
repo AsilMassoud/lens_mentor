@@ -1,0 +1,47 @@
+{% extends "admin/base.html" %}
+{% load static %}
+{# Lens Mentor branding for the Django admin. Overrides Django's own admin/base_site.html. #}
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | Lens Mentor admin{% endblock %}
+
+{% block extrastyle %}{{ block.super }}
+<link rel="icon" type="image/png" href="{% static 'app/brand/favicon.png' %}">
+<style>
+  /* Django admin reads its colours from these variables. Header and buttons use the brand violet. */
+  :root, html[data-theme="light"], html[data-theme="dark"] {
+    --primary: #5B3FFF;
+    --secondary: #4329E0;
+    --accent: #ffffff;
+    --primary-fg: #ffffff;
+    --header-color: #ffffff;
+    --header-branding-color: #ffffff;
+    --header-bg: #5B3FFF;
+    --header-link-color: #ffffff;
+    --breadcrumbs-bg: #4329E0;
+    --breadcrumbs-fg: #E4DEFF;
+    --breadcrumbs-link-fg: #ffffff;
+    --button-bg: #5B3FFF;
+    --button-hover-bg: #4329E0;
+    --default-button-bg: #4329E0;
+    --default-button-hover-bg: #3720B8;
+    --object-tools-bg: #5B3FFF;
+    --object-tools-hover-bg: #4329E0;
+  }
+  html[data-theme="light"], :root { --link-fg: #4329E0; --link-hover-color: #2A1699; --link-selected-fg: #5B3FFF; --selected-row: #EFECFF; }
+  html[data-theme="dark"] { --link-fg: #A493FF; --link-hover-color: #C2B7FF; --link-selected-fg: #C2B7FF; --selected-row: #1E1940; }
+  @media (prefers-color-scheme: dark) {
+    html[data-theme="auto"] { --link-fg: #A493FF; --link-hover-color: #C2B7FF; --link-selected-fg: #C2B7FF; --selected-row: #1E1940; }
+  }
+  #site-name img { height: 26px; width: auto; vertical-align: middle; margin-right: .6rem; }
+  #site-name a { display: inline-flex; align-items: center; font-weight: 400; }
+  #site-name span { opacity: .85; font-size: .8em; }
+</style>
+{% endblock %}
+
+{% block branding %}
+<div id="site-name"><a href="{% url 'admin:index' %}"><img src="{% static 'app/brand/wordmark-white.png' %}" alt="Lens Mentor"><span>administration</span></a></div>
+{% if user.is_anonymous %}{% include "admin/color_theme_toggle.html" %}{% endif %}
+{% endblock %}
+
+{% block userlinks %}<a href="{% url 'monitoring' %}">Monitoring</a> / {{ block.super }}{% endblock %}
+
+{% block nav-global %}{% endblock %}
